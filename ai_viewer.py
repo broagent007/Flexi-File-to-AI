@@ -72,8 +72,8 @@ def build_render_polygons(subpaths: list[VectorSubpath], steps: int) -> list[dic
             "has_fill": sp.has_fill,
             "stroke_rgb": sp.stroke_rgb,
             "stroke_width": sp.stroke_width,
-            "is_line": len(pts) == 2 and not sp.has_fill,
-            "is_sliver": area < 0.01 and not (len(pts) == 2 and sp.stroke_rgb),
+            "is_line": len(pts) == 2 and ((pts[1][0] - pts[0][0]) ** 2 + (pts[1][1] - pts[0][1]) ** 2) > 0.25,
+            "is_sliver": area < 0.01 and not (len(pts) == 2 and ((pts[1][0] - pts[0][0]) ** 2 + (pts[1][1] - pts[0][1]) ** 2) > 0.25),
             "is_hole": False,
             "hole_rgb": (1.0, 1.0, 1.0),
         })
@@ -234,7 +234,9 @@ class FsToAiApp:
                     raw = [(int(round((cx + (x - mid_x) * scale) * ss)), int(round((cy - (y - mid_y) * scale) * ss))) for x, y in p["pts"]]
                     pts = [raw[0]] + [pt for i, pt in enumerate(raw[1:], 1) if ((pt[0] - raw[i - 1][0]) ** 2 + (pt[1] - raw[i - 1][1]) ** 2) > 0.64]
                     if p.get("is_line") and len(pts) == 2:
-                        draw.line(pts, fill=rgb_to_bytes(p["stroke_rgb"]), width=max(1, int(round(p["stroke_width"] * scale * ss))))
+                        line_col = p["stroke_rgb"] if p["stroke_rgb"] is not None else p["fill_rgb"]
+                        line_w = p["stroke_width"] if p["stroke_width"] > 0 else 0.75
+                        draw.line(pts, fill=rgb_to_bytes(line_col), width=max(1, int(round(line_w * scale * ss))))
                     elif len(pts) >= 3:
                         if p["is_hole"]:
                             draw.polygon(pts, fill=rgb_to_bytes(p.get("hole_rgb", (1.0, 1.0, 1.0))))

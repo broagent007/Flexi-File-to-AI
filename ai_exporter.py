@@ -103,6 +103,12 @@ def export_ai(doc: FsDocument, out_path: str, editable_text: bool = True) -> Non
     for grp in _group_subpaths(active_sps):
         outer = grp[0]
         if len(outer.nodes) < 2: continue
+        if len(grp) == 1 and len(outer.nodes) == 2:
+            p0, p1 = outer.nodes[0].anchor, outer.nodes[1].anchor
+            sr, sg, sb = outer.stroke_rgb if outer.stroke_rgb is not None else outer.fill_rgb
+            sw = outer.stroke_width if outer.stroke_width > 0 else 0.75
+            ops.extend(["q", f"{sr:.4f} {sg:.4f} {sb:.4f} RG {sw:.4f} w", f"{p0[0]:.4f} {p0[1]:.4f} m {p1[0]:.4f} {p1[1]:.4f} l S", "Q"])
+            continue
         r, g, bl = outer.fill_rgb; has_s = outer.stroke_rgb is not None and outer.stroke_width > 0
         ops.append("q")
         if outer.has_fill: ops.append(f"{r:.4f} {g:.4f} {bl:.4f} rg")
