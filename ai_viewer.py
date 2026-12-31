@@ -81,18 +81,16 @@ def build_render_polygons(subpaths: list[VectorSubpath], steps: int) -> list[dic
         if it["is_sliver"] or not it["has_fill"] or len(it["pts"]) < 3:
             continue
         px = sum(p[0] for p in it["pts"]) / len(it["pts"]); py = sum(p[1] for p in it["pts"]) / len(it["pts"])
-        depth = 0
-        parent_rgb = (1.0, 1.0, 1.0)
-        parent_area = float("inf")
+        enclosing = []
         for j, outer in enumerate(items):
             if i != j and not outer["is_sliver"] and outer["has_fill"] and outer["area"] > it["area"] * 1.05:
                 if it["box"][0] >= outer["box"][0] - 0.5 and it["box"][1] >= outer["box"][1] - 0.5 and it["box"][2] <= outer["box"][2] + 0.5 and it["box"][3] <= outer["box"][3] + 0.5:
                     if _point_in_poly(px, py, outer["pts"]):
-                        depth += 1
-                        if outer["area"] < parent_area:
-                            parent_area, parent_rgb = outer["area"], outer["fill_rgb"]
-        if depth % 2 == 1:
-            it["is_hole"], it["hole_rgb"] = True, parent_rgb
+                        enclosing.append((outer["area"], outer["fill_rgb"]))
+        if len(enclosing) % 2 == 1:
+            enclosing.sort(key=lambda x: x[0])
+            it["is_hole"] = True
+            it["hole_rgb"] = enclosing[1][1] if len(enclosing) >= 2 else (1.0, 1.0, 1.0)
     return items
 
 class FsToAiApp:
