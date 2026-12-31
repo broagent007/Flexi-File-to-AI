@@ -227,7 +227,8 @@ class FsToAiApp:
                     x1, y1 = int(round((cx + (ib["max_x"] - mid_x) * scale) * ss)), int(round((cy - (ib["min_y"] - mid_y) * scale) * ss))
                     img.paste(emb.image.resize((max(1, x1 - x0), max(1, y1 - y0)), Image.Resampling.LANCZOS), (x0, y0))
                 draw = ImageDraw.Draw(img)
-                for p in polys:
+                ordered_polys = sorted(polys, key=lambda p: (1 if p["is_hole"] else 0, -p["area"] if p["has_fill"] else 0))
+                for p in ordered_polys:
                     if p["is_sliver"]:
                         continue
                     raw = [(int(round((cx + (x - mid_x) * scale) * ss)), int(round((cy - (y - mid_y) * scale) * ss))) for x, y in p["pts"]]
