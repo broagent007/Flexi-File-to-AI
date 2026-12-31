@@ -76,7 +76,7 @@ def build_render_polygons(subpaths: list[VectorSubpath], steps: int) -> list[dic
             "is_sliver": area < 0.01 and not (len(pts) == 2 and ((pts[1][0] - pts[0][0]) ** 2 + (pts[1][1] - pts[0][1]) ** 2) > 0.25),
             "is_hole": False,
             "depth": 0,
-            "group_area": area,
+            "group_idx": len(items),
             "hole_rgb": (1.0, 1.0, 1.0),
         })
     for i, it in enumerate(items):
@@ -91,10 +91,10 @@ def build_render_polygons(subpaths: list[VectorSubpath], steps: int) -> list[dic
                     if _point_in_poly(px, py, outer["pts"]):
                         any_enclosing.append((outer["area"], outer["fill_rgb"]))
                         if all(abs(a - b) < 0.02 for a, b in zip(it["fill_rgb"], outer["fill_rgb"])):
-                            same_enclosing.append((outer["area"], outer["fill_rgb"]))
+                            same_enclosing.append((outer["area"], outer["fill_rgb"], j))
         it["depth"] = len(same_enclosing)
         same_enclosing.sort(key=lambda x: x[0])
-        it["group_area"] = same_enclosing[-1][0] if same_enclosing else it["area"]
+        it["group_idx"] = same_enclosing[-1][2] if same_enclosing else i
         if len(same_enclosing) % 2 == 1:
             any_enclosing.sort(key=lambda x: x[0])
             it["is_hole"] = True
@@ -237,7 +237,7 @@ class FsToAiApp:
                     x1, y1 = int(round((cx + (ib["max_x"] - mid_x) * scale) * ss)), int(round((cy - (ib["min_y"] - mid_y) * scale) * ss))
                     img.paste(emb.image.resize((max(1, x1 - x0), max(1, y1 - y0)), Image.Resampling.LANCZOS), (x0, y0))
                 draw = ImageDraw.Draw(img)
-                ordered_polys = sorted(polys, key=lambda p: (1 if not p["has_fill"] else 0, -p["group_area"] if p["has_fill"] else 0, p["depth"], -p["area"] if p["has_fill"] else 0))
+                ordered_polys = sorted(polys, key=lambda p: (1 if not p["has_fill"] else 0, p["group_idx"], p["depth"], -p["area"] if p["has_fill"] else 0))
                 for p in ordered_polys:
                     if p["is_sliver"]:
                         continue
