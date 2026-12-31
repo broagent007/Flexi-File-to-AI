@@ -523,7 +523,9 @@ def _extract_live_texts(data: bytes, palette: dict, brushes: dict, pens: dict) -
             ys = [nd.anchor[1] for sp in g_sps for nd in sp.nodes]
             xs = [nd.anchor[0] for sp in g_sps for nd in sp.nodes]
             if ys and max(ys) > min(ys):
-                font_size_pt = max(6.0, ((max(ys) - min(ys)) / lines_n) * 1.12)
+                sp_heights = sorted(max(nd.anchor[1] for nd in sp.nodes) - min(nd.anchor[1] for nd in sp.nodes) for sp in g_sps if len(sp.nodes) >= 3)
+                cap_h = sp_heights[-1] if (lines_n > 1 and sp_heights) else ((max(ys) - min(ys)) / lines_n)
+                font_size_pt = max(6.0, cap_h * 1.12)
                 tx_pt, ty_pt = min(xs), max(ys) - (font_size_pt * 0.78)
             if g_sps[0].has_fill:
                 fill_rgb, color_name = g_sps[0].fill_rgb, g_sps[0].color_name

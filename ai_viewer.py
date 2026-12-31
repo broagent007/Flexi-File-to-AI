@@ -84,7 +84,8 @@ def build_render_polygons(subpaths: list[VectorSubpath], steps: int) -> list[dic
         enclosing = []
         for j, outer in enumerate(items):
             if i != j and not outer["is_sliver"] and outer["has_fill"] and outer["area"] > it["area"] * 1.05:
-                if it["box"][0] >= outer["box"][0] - 0.5 and it["box"][1] >= outer["box"][1] - 0.5 and it["box"][2] <= outer["box"][2] + 0.5 and it["box"][3] <= outer["box"][3] + 0.5:
+                same_col = all(abs(a - b) < 0.02 for a, b in zip(it["fill_rgb"], outer["fill_rgb"]))
+                if same_col and it["box"][0] >= outer["box"][0] - 0.5 and it["box"][1] >= outer["box"][1] - 0.5 and it["box"][2] <= outer["box"][2] + 0.5 and it["box"][3] <= outer["box"][3] + 0.5:
                     if _point_in_poly(px, py, outer["pts"]):
                         enclosing.append((outer["area"], outer["fill_rgb"]))
         if len(enclosing) % 2 == 1:
