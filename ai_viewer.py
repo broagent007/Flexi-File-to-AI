@@ -236,24 +236,33 @@ class FsToAiApp:
                     x0, y0 = int(round((cx + (ib["min_x"] - mid_x) * scale) * ss)), int(round((cy - (ib["max_y"] - mid_y) * scale) * ss))
                     x1, y1 = int(round((cx + (ib["max_x"] - mid_x) * scale) * ss)), int(round((cy - (ib["min_y"] - mid_y) * scale) * ss))
                     img.paste(emb.image.resize((max(1, x1 - x0), max(1, y1 - y0)), Image.Resampling.LANCZOS), (x0, y0))
-                draw = ImageDraw.Draw(img)
+                from itertools import groupby
+                img_rgba = img.convert("RGBA")
                 ordered_polys = sorted(polys, key=lambda p: (1 if not p["has_fill"] else 0, p["group_idx"], p["depth"], -p["area"] if p["has_fill"] else 0))
-                for p in ordered_polys:
-                    if p["is_sliver"]:
+                for (_is_stroke, _gidx), grp_iter in groupby(ordered_polys, key=lambda p: (1 if not p["has_fill"] else 0, p["group_idx"])):
+                    grp = [p for p in grp_iter if not p["is_sliver"]]
+                    if not grp:
                         continue
-                    raw = [(int(round((cx + (x - mid_x) * scale) * ss)), int(round((cy - (y - mid_y) * scale) * ss))) for x, y in p["pts"]]
-                    pts = [raw[0]] + [pt for i, pt in enumerate(raw[1:], 1) if ((pt[0] - raw[i - 1][0]) ** 2 + (pt[1] - raw[i - 1][1]) ** 2) > 0.15]
-                    if p.get("is_line") and len(pts) == 2:
-                        line_col = p["stroke_rgb"] if p["stroke_rgb"] is not None else p["fill_rgb"]
-                        line_w = p["stroke_width"] if p["stroke_width"] > 0 else 0.75
-                        draw.line(pts, fill=rgb_to_bytes(line_col), width=max(1, int(round(line_w * scale * ss))))
-                    elif len(pts) >= 3:
-                        if p["is_hole"]:
-                            draw.polygon(pts, fill=rgb_to_bytes(p.get("hole_rgb", (1.0, 1.0, 1.0))))
-                        elif p["has_fill"]:
-                            draw.polygon(pts, fill=rgb_to_bytes(p["fill_rgb"]))
-                        if p["stroke_rgb"] and p["stroke_width"] > 0:
-                            draw.line(pts + [pts[0]], fill=rgb_to_bytes(p["stroke_rgb"]), width=max(1, int(round(p["stroke_width"] * scale * ss))))
+                    has_holes = any(p["is_hole"] for p in grp)
+                    target = Image.new("RGBA", img_rgba.size, (0, 0, 0, 0)) if has_holes else img_rgba
+                    draw = ImageDraw.Draw(target)
+                    for p in grp:
+                        raw = [(int(round((cx + (x - mid_x) * scale) * ss)), int(round((cy - (y - mid_y) * scale) * ss))) for x, y in p["pts"]]
+                        pts = [raw[0]] + [pt for i, pt in enumerate(raw[1:], 1) if ((pt[0] - raw[i - 1][0]) ** 2 + (pt[1] - raw[i - 1][1]) ** 2) > 0.15]
+                        if p.get("is_line") and len(pts) == 2:
+                            line_col = p["stroke_rgb"] if p["stroke_rgb"] is not None else p["fill_rgb"]
+                            line_w = p["stroke_width"] if p["stroke_width"] > 0 else 0.75
+                            draw.line(pts, fill=rgb_to_bytes(line_col) + (255,), width=max(1, int(round(line_w * scale * ss))))
+                        elif len(pts) >= 3:
+                            if p["is_hole"]:
+                                draw.polygon(pts, fill=(0, 0, 0, 0))
+                            elif p["has_fill"]:
+                                draw.polygon(pts, fill=rgb_to_bytes(p["fill_rgb"]) + (255,))
+                            if p["stroke_rgb"] and p["stroke_width"] > 0:
+                                draw.line(pts + [pts[0]], fill=rgb_to_bytes(p["stroke_rgb"]) + (255,), width=max(1, int(round(p["stroke_width"] * scale * ss))))
+                    if has_holes:
+                        img_rgba = Image.alpha_composite(img_rgba, target)
+                img = img_rgba.convert("RGB")
                 self._photo_ref = ImageTk.PhotoImage(img.resize((w, h), Image.Resampling.LANCZOS))
                 c.create_image(0, 0, anchor="nw", image=self._photo_ref)
         c.create_text(14, 14, anchor="nw", fill="#333333", font=("Consolas", 9), text=f"Zoom: {self.zoom * 100:.0f}% | Paths: {len(subpaths)} | Live Text: {len(self.doc.live_texts)} | Photos: {len(self.doc.images)}")
