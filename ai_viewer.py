@@ -225,9 +225,9 @@ class FsToAiApp:
             scale = min((w * 0.82) / (b["max_x"] - b["min_x"]), (h * 0.82) / (b["max_y"] - b["min_y"])) * self.zoom
             mid_x, mid_y = (b["min_x"] + b["max_x"]) / 2.0, (b["min_y"] + b["max_y"]) / 2.0
             cx, cy = w / 2.0 + self.pan_x, h / 2.0 + self.pan_y
-            polys = build_render_polygons(subpaths, steps=max(16, min(48, int(16 * (self.zoom**0.5)))))
+            polys = build_render_polygons(subpaths, steps=max(32, min(72, int(32 * (self.zoom**0.5)))))
             if HAS_PIL:
-                ss = 2
+                ss = 4
                 img = Image.new("RGB", (w * ss, h * ss), (255, 255, 255))
                 for emb in getattr(self.doc, "images", []):
                     ib = emb.bounds
@@ -240,7 +240,7 @@ class FsToAiApp:
                     if p["is_sliver"]:
                         continue
                     raw = [(int(round((cx + (x - mid_x) * scale) * ss)), int(round((cy - (y - mid_y) * scale) * ss))) for x, y in p["pts"]]
-                    pts = [raw[0]] + [pt for i, pt in enumerate(raw[1:], 1) if ((pt[0] - raw[i - 1][0]) ** 2 + (pt[1] - raw[i - 1][1]) ** 2) > 0.64]
+                    pts = [raw[0]] + [pt for i, pt in enumerate(raw[1:], 1) if ((pt[0] - raw[i - 1][0]) ** 2 + (pt[1] - raw[i - 1][1]) ** 2) > 0.15]
                     if p.get("is_line") and len(pts) == 2:
                         line_col = p["stroke_rgb"] if p["stroke_rgb"] is not None else p["fill_rgb"]
                         line_w = p["stroke_width"] if p["stroke_width"] > 0 else 0.75
