@@ -76,6 +76,7 @@ def build_render_polygons(subpaths: list[VectorSubpath], steps: int) -> list[dic
             "is_sliver": area < 0.01 and not (len(pts) == 2 and ((pts[1][0] - pts[0][0]) ** 2 + (pts[1][1] - pts[0][1]) ** 2) > 0.25),
             "is_hole": False,
             "depth": 0,
+            "group_area": area,
             "hole_rgb": (1.0, 1.0, 1.0),
         })
     for i, it in enumerate(items):
@@ -85,19 +86,20 @@ def build_render_polygons(subpaths: list[VectorSubpath], steps: int) -> list[dic
         same_enclosing = []
         any_enclosing = []
         for j, outer in enumerate(items):
-            if i != j and not outer["is_sliver"] and outer["has_fill"] and outer["area"] > it["area"] * 1.05:
+            if i != j and not outer["is_sliver"] and outer["has_fill"] and outer["area"] > it["area"] * 1.001:
                 if it["box"][0] >= outer["box"][0] - 0.5 and it["box"][1] >= outer["box"][1] - 0.5 and it["box"][2] <= outer["box"][2] + 0.5 and it["box"][3] <= outer["box"][3] + 0.5:
                     if _point_in_poly(px, py, outer["pts"]):
                         any_enclosing.append((outer["area"], outer["fill_rgb"]))
                         if all(abs(a - b) < 0.02 for a, b in zip(it["fill_rgb"], outer["fill_rgb"])):
                             same_enclosing.append((outer["area"], outer["fill_rgb"]))
         it["depth"] = len(same_enclosing)
+        same_enclosing.sort(key=lambda x: x[0])
+        it["group_area"] = same_enclosing[-1][0] if same_enclosing else it["area"]
         if len(same_enclosing) % 2 == 1:
-            same_enclosing.sort(key=lambda x: x[0])
             any_enclosing.sort(key=lambda x: x[0])
             it["is_hole"] = True
             outermost_same_area = same_enclosing[-1][0]
-            behind = [rgb for area, rgb in any_enclosing if area > outermost_same_area * 1.02]
+            behind = [rgb for area, rgb in any_enclosing if area > outermost_same_area * 1.001]
             it["hole_rgb"] = behind[0] if behind else (1.0, 1.0, 1.0)
     return items
 
@@ -235,7 +237,7 @@ class FsToAiApp:
                     x1, y1 = int(round((cx + (ib["max_x"] - mid_x) * scale) * ss)), int(round((cy - (ib["min_y"] - mid_y) * scale) * ss))
                     img.paste(emb.image.resize((max(1, x1 - x0), max(1, y1 - y0)), Image.Resampling.LANCZOS), (x0, y0))
                 draw = ImageDraw.Draw(img)
-                ordered_polys = sorted(polys, key=lambda p: (1 if not p["has_fill"] else 0, p["depth"], -p["area"] if p["has_fill"] else 0))
+                ordered_polys = sorted(polys, key=lambda p: (1 if not p["has_fill"] else 0, -p["group_area"] if p["has_fill"] else 0, p["depth"], -p["area"] if p["has_fill"] else 0))
                 for p in ordered_polys:
                     if p["is_sliver"]:
                         continue
