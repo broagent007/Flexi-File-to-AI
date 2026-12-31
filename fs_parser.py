@@ -527,8 +527,8 @@ def _extract_live_texts(data: bytes, palette: dict, brushes: dict, pens: dict) -
                 cap_h = sp_heights[-1] if (lines_n > 1 and sp_heights) else ((max(ys) - min(ys)) / lines_n)
                 font_size_pt = max(6.0, cap_h * 1.12)
                 tx_pt, ty_pt = min(xs), max(ys) - (font_size_pt * 0.78)
-            if g_sps[0].has_fill:
-                fill_rgb, color_name = g_sps[0].fill_rgb, g_sps[0].color_name
+            if g_sps[-1].has_fill:
+                fill_rgb, color_name = g_sps[-1].fill_rgb, g_sps[-1].color_name
             stroke_rgb, stroke_w = g_sps[0].stroke_rgb, g_sps[0].stroke_width
         blocks.append(LiveTextBlock(start, end, lbl, text_str, font_family, font_style, font_size_pt, (tx_pt, ty_pt), fill_rgb, has_fill, color_name, stroke_rgb, stroke_w))
     return blocks

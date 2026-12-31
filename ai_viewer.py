@@ -81,17 +81,22 @@ def build_render_polygons(subpaths: list[VectorSubpath], steps: int) -> list[dic
         if it["is_sliver"] or not it["has_fill"] or len(it["pts"]) < 3:
             continue
         px = sum(p[0] for p in it["pts"]) / len(it["pts"]); py = sum(p[1] for p in it["pts"]) / len(it["pts"])
-        enclosing = []
+        same_enclosing = []
+        any_enclosing = []
         for j, outer in enumerate(items):
             if i != j and not outer["is_sliver"] and outer["has_fill"] and outer["area"] > it["area"] * 1.05:
-                same_col = all(abs(a - b) < 0.02 for a, b in zip(it["fill_rgb"], outer["fill_rgb"]))
-                if same_col and it["box"][0] >= outer["box"][0] - 0.5 and it["box"][1] >= outer["box"][1] - 0.5 and it["box"][2] <= outer["box"][2] + 0.5 and it["box"][3] <= outer["box"][3] + 0.5:
+                if it["box"][0] >= outer["box"][0] - 0.5 and it["box"][1] >= outer["box"][1] - 0.5 and it["box"][2] <= outer["box"][2] + 0.5 and it["box"][3] <= outer["box"][3] + 0.5:
                     if _point_in_poly(px, py, outer["pts"]):
-                        enclosing.append((outer["area"], outer["fill_rgb"]))
-        if len(enclosing) % 2 == 1:
-            enclosing.sort(key=lambda x: x[0])
+                        any_enclosing.append((outer["area"], outer["fill_rgb"]))
+                        if all(abs(a - b) < 0.02 for a, b in zip(it["fill_rgb"], outer["fill_rgb"])):
+                            same_enclosing.append((outer["area"], outer["fill_rgb"]))
+        if len(same_enclosing) % 2 == 1:
+            same_enclosing.sort(key=lambda x: x[0])
+            any_enclosing.sort(key=lambda x: x[0])
             it["is_hole"] = True
-            it["hole_rgb"] = enclosing[1][1] if len(enclosing) >= 2 else (1.0, 1.0, 1.0)
+            outermost_same_area = same_enclosing[-1][0]
+            behind = [rgb for area, rgb in any_enclosing if area > outermost_same_area * 1.02]
+            it["hole_rgb"] = behind[0] if behind else (1.0, 1.0, 1.0)
     return items
 
 class FsToAiApp:
