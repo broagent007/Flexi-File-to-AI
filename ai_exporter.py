@@ -55,7 +55,7 @@ def _group_subpaths(subpaths) -> list[list]:
     n = len(subpaths); parent = [-1] * n
     for i in range(n):
         if not polys[i] or not subpaths[i].has_fill: continue
-        px, py = polys[i][0]; best_j, best_a = -1, float("inf")
+        px = sum(p[0] for p in polys[i]) / len(polys[i]); py = sum(p[1] for p in polys[i]) / len(polys[i]); best_j, best_a = -1, float("inf")
         for j in range(n):
             if i != j and polys[j] and subpaths[j].has_fill and areas[j] > areas[i] * 1.05:
                 if boxes[i][0] >= boxes[j][0] - 0.5 and boxes[i][1] >= boxes[j][1] - 0.5 and boxes[i][2] <= boxes[j][2] + 0.5 and boxes[i][3] <= boxes[j][3] + 0.5:

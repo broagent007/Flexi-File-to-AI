@@ -80,7 +80,7 @@ def build_render_polygons(subpaths: list[VectorSubpath], steps: int) -> list[dic
     for i, it in enumerate(items):
         if it["is_sliver"] or not it["has_fill"] or len(it["pts"]) < 3:
             continue
-        px, py = it["pts"][0]
+        px = sum(p[0] for p in it["pts"]) / len(it["pts"]); py = sum(p[1] for p in it["pts"]) / len(it["pts"])
         depth = 0
         parent_rgb = (1.0, 1.0, 1.0)
         parent_area = float("inf")
